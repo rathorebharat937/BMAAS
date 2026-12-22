@@ -1,7 +1,7 @@
 package com.bmaas.security;
 
+import com.bmaas.config.CorsProperties;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -31,9 +31,7 @@ public class SecurityConfig {
 
     private final UserDetailsService userDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
-
-    @Value("${cors.allowed-origins}")
-    private String allowedOrigins;
+    private final CorsProperties corsProperties;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -76,6 +74,7 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.PATCH, "/api/bugs/*/unassign").hasRole("PROJECT_MANAGER")
                 .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/bugs/**").hasRole("PROJECT_MANAGER")
                 // Bug creation and listing
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/bugs/check-duplicates").hasAnyRole("PROJECT_MANAGER", "TESTER")
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/projects/*/modules/*/bugs").hasAnyRole("PROJECT_MANAGER", "TESTER")
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/projects/*/bugs/**").hasAnyRole("PROJECT_MANAGER", "TESTER", "DEVELOPER")
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/projects/*/bugs").hasAnyRole("PROJECT_MANAGER", "TESTER", "DEVELOPER")
@@ -97,8 +96,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList(allowedOrigins.split(",")));
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedOriginPatterns(corsProperties.getAllowedOriginPatterns());
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
 

@@ -257,11 +257,29 @@ public class DeveloperDataSeeder implements CommandLineRunner {
         // Find or create module for testing
         Module testModule = moduleRepository.findAll().stream().findFirst().orElse(null);
         if (testModule == null) {
+            // Find or create a project manager user
+            User projectManager = userRepository.findAll().stream()
+                    .filter(u -> u.getRole() == User.UserRole.PROJECT_MANAGER)
+                    .findFirst()
+                    .orElse(null);
+            
+            if (projectManager == null) {
+                projectManager = new User();
+                projectManager.setUsername("pm_seed@bmaas.com");
+                projectManager.setEmail("pm_seed@bmaas.com");
+                projectManager.setPassword(passwordEncoder.encode("PM@1234"));
+                projectManager.setFullName("Project Manager Seed");
+                projectManager.setRole(User.UserRole.PROJECT_MANAGER);
+                projectManager = userRepository.save(projectManager);
+                logger.info("Created seed project manager: {}", projectManager.getEmail());
+            }
+            
             Project testProj = new Project();
             testProj.setName("Core Platform");
             testProj.setDescription("Primary development project for testing");
             testProj.setStatus(Project.ProjectStatus.ACTIVE);
             testProj.setStartDate(LocalDate.now().minusMonths(1));
+            testProj.setProjectManager(projectManager);
             testProj = projectRepository.save(testProj);
 
             testModule = new Module();

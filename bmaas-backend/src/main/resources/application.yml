@@ -3,9 +3,9 @@ spring:
     name: bmaas-backend
   
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/bmaas_db}
-    username: ${DATABASE_USERNAME:bharatrathore}
-    password: ${DATABASE_PASSWORD:Bharat@1425}
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/bmas_db}
+    username: ${DATABASE_USERNAME:bharat}
+    password: ${DATABASE_PASSWORD:}
     driver-class-name: org.postgresql.Driver
   
   jpa:
@@ -36,7 +36,9 @@ jwt:
 
 # CORS Configuration
 cors:
-  allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:3000}
+  allowed-origin-patterns:
+    - "http://localhost:*"
+    - "http://127.0.0.1:*"
 
 logging:
   level:
@@ -54,4 +56,10 @@ bmaas:
       module: 0.30
       bug: 0.50
     experience-cap-years: 5.0
+  
+  # Duplicate Bug Detection Configuration
+  duplicate-detection:
+    enabled: true
+    similarity-threshold: 0.45
+    max-results: 3
 
