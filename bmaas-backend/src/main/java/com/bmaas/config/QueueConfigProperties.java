@@ -46,3 +46,4 @@ public class QueueConfigProperties {
     public double getExperienceCapYears() { return experienceCapYears; }
     public void setExperienceCapYears(double experienceCapYears) { this.experienceCapYears = experienceCapYears; }
 }
+

@@ -54,3 +54,4 @@ public class DeveloperExperienceScoringService {
         return new ExperienceMetrics(dateJoined, tenureYears, normalizedScore);
     }
 }
+

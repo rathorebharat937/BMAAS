@@ -69,3 +69,4 @@ public class DeveloperWorkloadScoringService {
         return Math.max(0.0, Math.min(100.0, score));
     }
 }
+

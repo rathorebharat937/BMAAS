@@ -57,3 +57,4 @@ public class AssignmentResultDTO {
     public List<DeveloperScoreDTO> getQueueSnapshot() { return queueSnapshot; }
     public void setQueueSnapshot(List<DeveloperScoreDTO> queueSnapshot) { this.queueSnapshot = queueSnapshot; }
 }
+

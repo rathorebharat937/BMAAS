@@ -118,3 +118,4 @@ public class BugAutoAssignmentService {
         return queueService.buildAndRankCandidates(eligibleMembers);
     }
 }
+
