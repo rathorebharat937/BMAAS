@@ -1,6 +1,51 @@
+# OS & IDE metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iws
+*.iml
+*.ipr
+
+# Local credentials & environment-specific configuration
+.env
+.env.local
+.env.*.local
 *.local.md
 seed-credentials.local.md
-.DS_Store
-
-# Local Spring Boot configuration (use exampleApplication.yml as template)
 bmaas-backend/src/main/resources/application.yml
+
+# Java / Maven build artifacts
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Node / Vite frontend dependencies & builds
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Runtime & startup logs
+*.log
+logs/*
+!logs/.gitkeep
+
+# Temporary files
+tmp/
+*.tmp
+*.bak
+*.swp
+*~

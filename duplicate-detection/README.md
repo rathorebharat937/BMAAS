@@ -1,32 +1,47 @@
-# Duplicate Bug Detection Module (Reference Copy)
+# Duplicate Bug Detection Module
 
-This folder holds a centralized **copy** of all duplicate bug detection files for easy maintenance and reference.
+Centralized hub for the BMAAS TF-IDF + cosine similarity duplicate bug detection module.
 
-> **Important:** These are copies — the active source files remain in `bmaas-backend/` and `bmaas-frontend/` so the main project builds and runs without any changes. When updating logic, apply changes to the active source files listed below and sync this copy if you want to keep it up to date.
+> **Important:** The Java files in `backend/` and `tests/` are **reference copies**. The active compiled code lives inside `bmaas-backend/` so Spring Boot builds and runs cleanly without changing the Maven project layout. Keep both in sync when modifying detection logic.
 
-## Folder Contents
+## Structure
 
-| Folder | Files | Original Active Location |
+```text
+duplicate-detection/
+├── backend/
+│   ├── config/          # DuplicateDetectionConfigProperties.java (reference copy)
+│   ├── dto/             # DuplicateCheckRequest/Response, DuplicateMatchResponse (reference copy)
+│   └── service/         # DuplicateDetectionService, TextPreprocessor, TfIdfVectorizer (reference copy)
+├── scripts/
+│   └── analyze_duplicate_detection.py   # Python analysis helper (stdlib only)
+├── tests/               # Unit, integration & evaluation Java tests (reference copy)
+├── documentation/
+│   └── README.md        # Links to canonical reports under docs/
+├── requirements.txt     # Python dependency notes (stdlib only)
+└── README.md
+```
+
+## Active Integration Points in Main Project
+
+| Layer | File | Details |
 |---|---|---|
-| `backend/config/` | `DuplicateDetectionConfigProperties.java` | `bmaas-backend/src/main/java/com/bmaas/config/` |
-| `backend/dto/` | `DuplicateCheckRequest.java`, `DuplicateCheckResponse.java`, `DuplicateMatchResponse.java` | `bmaas-backend/src/main/java/com/bmaas/dto/bug/` |
-| `backend/service/` | `DuplicateDetectionService.java`, `TextPreprocessor.java`, `TfIdfVectorizer.java` | `bmaas-backend/src/main/java/com/bmaas/service/duplicate/` |
-| `tests/` | `DuplicateDetectionIntegrationTest.java`, `TextPreprocessorTest.java`, `TfIdfVectorizerTest.java`, `ControlledExperimentEvaluator.java` | `bmaas-backend/src/test/java/com/bmaas/service/duplicate/` & `.../evaluation/` |
-| `scripts/` | `analyze_duplicate_detection.py` | `./analyze_duplicate_detection.py` |
-| `docs/` | Investigation, fix, test evidence, synonym mapping, and manual test guides | Repository root (`*.md`) |
+| Config | `bmaas-backend/src/main/java/com/bmaas/config/DuplicateDetectionConfigProperties.java` | Defaults: `enabled=true`, `similarity-threshold=0.45`, `max-results=3` |
+| DTOs | `bmaas-backend/src/main/java/com/bmaas/dto/bug/Duplicate*.java` | Request, response, and match models |
+| Service | `bmaas-backend/src/main/java/com/bmaas/service/duplicate/` | Field-weighted TF-IDF + cosine similarity (lexical matching) |
+| Controller | `bmaas-backend/src/main/java/com/bmaas/controller/BugController.java` | `POST /api/bugs/check-duplicates` |
+| Repository | `bmaas-backend/src/main/java/com/bmaas/repository/BugRepository.java` | `findByStatusInWithRelations(...)` |
+| Security | `bmaas-backend/src/main/java/com/bmaas/security/SecurityConfig.java` | Permitted for `PROJECT_MANAGER` and `TESTER` |
+| Frontend API | `bmaas-frontend/src/api/api.js` | `bugsAPI.checkDuplicates(data)` |
+| Bug Form UI | `bmaas-frontend/src/pages/BugForm.jsx` | Runs duplicate check before bug creation and displays warning modal |
 
-## Main Project Integration Points (Not Copied)
+## Running the Python Analysis Script
 
-- **Endpoint:** `bmaas-backend/src/main/java/com/bmaas/controller/BugController.java` — `POST /api/bugs/check-duplicates`
-- **Repository query:** `bmaas-backend/src/main/java/com/bmaas/repository/BugRepository.java` — `findByStatusInWithRelations(...)`
-- **Security rule:** `bmaas-backend/src/main/java/com/bmaas/security/SecurityConfig.java` — allows `PROJECT_MANAGER` and `TESTER`
-- **Frontend API:** `bmaas-frontend/src/api/api.js` — `bugsAPI.checkDuplicates(data)`
-- **Bug Form UI:** `bmaas-frontend/src/pages/BugForm.jsx` — checks duplicates before submission and shows the warning modal
+Requires **Python 3.10+** (no third-party packages needed) and a running backend on `http://localhost:8080`:
 
-## Configuration Defaults
+```bash
+export BMAS_USERNAME="your_username_or_email"
+export BMAS_PASSWORD="your_password"
+python3 duplicate-detection/scripts/analyze_duplicate_detection.py
+```
 
-Defined in `DuplicateDetectionConfigProperties.java` (can be overridden in `application.yml` under `bmaas.duplicate-detection`):
-
-- `enabled`: `true`
-- `similarity-threshold`: `0.45` (45%)
-- `max-results`: `3`
+Alternatively, pass an existing JWT via `BMAS_TOKEN`.

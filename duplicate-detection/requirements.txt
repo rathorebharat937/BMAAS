@@ -1,0 +1,4 @@
+# Duplicate detection analysis script (`scripts/analyze_duplicate_detection.py`)
+# uses only the Python 3 standard library (json, os, sys, urllib).
+# No external pip packages are required.
+# Recommended: Python 3.10+
