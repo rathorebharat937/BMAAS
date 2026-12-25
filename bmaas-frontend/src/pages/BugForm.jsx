@@ -10,8 +10,10 @@ function BugForm() {
   const [loading, setLoading] = useState(true);
   const [loadingModules, setLoadingModules] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [checkingDuplicates, setCheckingDuplicates] = useState(false);
   const [error, setError] = useState('');
   const [assignmentResult, setAssignmentResult] = useState(null);
+  const [duplicateMatches, setDuplicateMatches] = useState(null);
 
   const [allProjects, setAllProjects] = useState([]);
   const [selectedProjectId, setSelectedProjectId] = useState(routeProjectId || '');
@@ -128,23 +130,90 @@ function BugForm() {
       return;
     }
 
+    // For create mode, check for duplicates first
+    if (!isEditMode) {
+      await checkForDuplicates();
+    } else {
+      // Edit mode - directly update
+      await updateBug();
+    }
+  };
+
+  const checkForDuplicates = async () => {
+    setCheckingDuplicates(true);
+    setError('');
+    
+    try {
+      const duplicateCheckData = {
+        title: formData.title,
+        description: formData.description,
+        stepsToReproduce: formData.stepsToReproduce,
+        expectedResult: formData.expectedResult,
+        actualResult: formData.actualResult,
+        environment: formData.environment,
+      };
+
+      const res = await bugsAPI.checkDuplicates(duplicateCheckData);
+      const result = res.data?.data;
+
+      if (result && result.hasDuplicates && result.matches && result.matches.length > 0) {
+        // Show duplicate warning modal
+        setDuplicateMatches(result);
+        setCheckingDuplicates(false);
+      } else {
+        // No duplicates found, proceed with creation
+        await createBug();
+      }
+    } catch (err) {
+      console.error('Error checking duplicates:', err);
+      // Display error and do NOT proceed with bug creation
+      setError(
+        'Failed to check for duplicate bugs. ' +
+        'Please check your connection and try again, or contact support if the problem persists.'
+      );
+      setCheckingDuplicates(false);
+    }
+  };
+
+  const createBug = async () => {
+    setSaving(true);
+    setError('');
+    setDuplicateMatches(null);
+
+    try {
+      const res = await bugsAPI.create(selectedProjectId, formData.moduleId, formData);
+      const createdBug = res.data?.data;
+      setAssignmentResult(createdBug);
+    } catch (err) {
+      console.error('Error creating bug:', err);
+      setError(err.response?.data?.message || 'Failed to create bug.');
+    } finally {
+      setSaving(false);
+      setCheckingDuplicates(false);
+    }
+  };
+
+  const updateBug = async () => {
     setSaving(true);
     setError('');
 
     try {
-      if (isEditMode) {
-        await bugsAPI.update(bugId, formData);
-        navigate(`/bugs/${bugId}`);
-      } else {
-        const res = await bugsAPI.create(selectedProjectId, formData.moduleId, formData);
-        const createdBug = res.data?.data;
-        setAssignmentResult(createdBug);
-      }
+      await bugsAPI.update(bugId, formData);
+      navigate(`/bugs/${bugId}`);
     } catch (err) {
-      console.error('Error saving bug:', err);
-      setError(err.response?.data?.message || 'Failed to save bug.');
+      console.error('Error updating bug:', err);
+      setError(err.response?.data?.message || 'Failed to update bug.');
       setSaving(false);
     }
+  };
+
+  const handleCancelDuplicateCheck = () => {
+    setDuplicateMatches(null);
+    setCheckingDuplicates(false);
+  };
+
+  const handleForceSubmit = () => {
+    createBug();
   };
 
   if (loading) {
@@ -403,15 +472,151 @@ function BugForm() {
               </button>
               <button
                 type="submit"
-                disabled={saving || (!isEditMode && modules.length === 0)}
+                disabled={saving || checkingDuplicates || (!isEditMode && modules.length === 0)}
                 className="px-6 py-2.5 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700 transition-colors shadow-sm disabled:opacity-50"
               >
-                {saving ? 'Saving...' : isEditMode ? 'Update Bug' : 'Submit Bug Report'}
+                {checkingDuplicates ? 'Checking for duplicates...' : saving ? 'Saving...' : isEditMode ? 'Update Bug' : 'Submit Bug Report'}
               </button>
             </div>
           </form>
         </div>
       </main>
+
+      {/* Duplicate Detection Warning Modal */}
+      {duplicateMatches && duplicateMatches.hasDuplicates && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-gray-100 overflow-hidden transform transition-all">
+            {/* Modal Header */}
+            <div className="p-6 bg-gradient-to-r from-amber-600 to-orange-600 text-white">
+              <div className="flex items-center gap-3">
+                <span className="text-3xl">⚠️</span>
+                <div>
+                  <h2 className="text-xl font-bold">Potential Duplicate Bugs Detected</h2>
+                  <p className="text-xs text-white/90 mt-0.5">
+                    Found {duplicateMatches.matches.length} similar bug{duplicateMatches.matches.length > 1 ? 's' : ''} already reported (Threshold: {Math.round(duplicateMatches.threshold * 100)}%)
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <p className="text-sm text-amber-900 font-medium">
+                  🔍 We found existing bugs that appear similar to yours. Please review them before submitting:
+                </p>
+              </div>
+
+              {/* Your Bug Summary */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h3 className="text-xs font-bold text-blue-900 uppercase tracking-wider mb-2">
+                  Your Bug Report
+                </h3>
+                <div className="space-y-2">
+                  <div>
+                    <span className="text-xs font-semibold text-blue-800">Title:</span>
+                    <p className="text-sm text-gray-900 mt-1">{formData.title}</p>
+                  </div>
+                  {formData.description && (
+                    <div>
+                      <span className="text-xs font-semibold text-blue-800">Description:</span>
+                      <p className="text-sm text-gray-700 mt-1">{formData.description}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Matching Bugs */}
+              <div>
+                <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-3">
+                  Similar Existing Bugs (Sorted by Similarity)
+                </h3>
+                <div className="space-y-3">
+                  {duplicateMatches.matches.map((match, index) => (
+                    <div
+                      key={match.bugId}
+                      className="bg-white border border-gray-200 rounded-lg p-4 hover:border-amber-400 transition-colors"
+                    >
+                      <div className="flex items-start justify-between gap-3 mb-3">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">
+                              #{index + 1} Match - {Math.round(match.similarityScore * 100)}% Similar
+                            </span>
+                            <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded font-medium">
+                              Bug #{match.bugId}
+                            </span>
+                            <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                              match.status === 'OPEN' ? 'bg-blue-100 text-blue-800' :
+                              match.status === 'ASSIGNED' ? 'bg-purple-100 text-purple-800' :
+                              match.status === 'IN_PROGRESS' ? 'bg-yellow-100 text-yellow-800' :
+                              match.status === 'RESOLVED' ? 'bg-green-100 text-green-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {match.status}
+                            </span>
+                          </div>
+                          <h4 className="text-sm font-bold text-gray-900 mb-2">{match.title}</h4>
+                          {match.description && (
+                            <p className="text-xs text-gray-600 line-clamp-2 mb-2">{match.description}</p>
+                          )}
+                          <div className="flex flex-wrap gap-2 text-xs text-gray-500">
+                            {match.projectName && (
+                              <span>📁 {match.projectName} / {match.moduleName}</span>
+                            )}
+                            {match.assignedDeveloperName && (
+                              <span>👤 {match.assignedDeveloperName}</span>
+                            )}
+                            <span>🏷️ {match.severity} / {match.priority}</span>
+                            {match.createdAt && (
+                              <span>📅 {new Date(match.createdAt).toLocaleDateString()}</span>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => window.open(`/bugs/${match.bugId}`, '_blank')}
+                          className="px-3 py-1.5 text-xs font-semibold text-blue-700 hover:text-blue-900 hover:bg-blue-50 rounded border border-blue-200 transition-colors whitespace-nowrap"
+                        >
+                          View →
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-xs text-gray-600">
+                <p className="font-medium">💡 What to do next:</p>
+                <ul className="mt-2 space-y-1 ml-4 list-disc">
+                  <li>Review the similar bugs above to see if your issue is already reported</li>
+                  <li>If your bug is the same, click <strong>Cancel</strong> to avoid duplication</li>
+                  <li>If your bug is different despite similarity, click <strong>Submit Anyway</strong></li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="bg-gray-50 px-6 py-4 flex justify-end gap-3 border-t">
+              <button
+                type="button"
+                onClick={handleCancelDuplicateCheck}
+                className="px-5 py-2.5 border border-gray-300 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-100 transition-colors"
+              >
+                Cancel Submission
+              </button>
+              <button
+                type="button"
+                onClick={handleForceSubmit}
+                disabled={saving}
+                className="px-5 py-2.5 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700 transition-colors shadow-sm disabled:opacity-50"
+              >
+                {saving ? 'Submitting...' : 'Submit Anyway'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Dynamic Priority Queue Assignment Result Modal */}
       {assignmentResult && (

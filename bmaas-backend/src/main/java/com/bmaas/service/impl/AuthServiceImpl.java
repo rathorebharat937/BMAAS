@@ -91,13 +91,13 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse login(LoginRequest request) {
         Authentication authentication = authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(
-                request.getUsername(),
+                request.getUsernameOrEmail(),
                 request.getPassword()
             )
         );
 
-        User user = userRepository.findByUsername(request.getUsername())
-            .or(() -> userRepository.findByEmail(request.getUsername()))
+        User user = userRepository.findByUsername(request.getUsernameOrEmail())
+            .or(() -> userRepository.findByEmail(request.getUsernameOrEmail()))
             .orElseThrow(() -> new RuntimeException("User not found"));
 
         // Retroactive auto-link: if DEVELOPER user has no linked Developer record,

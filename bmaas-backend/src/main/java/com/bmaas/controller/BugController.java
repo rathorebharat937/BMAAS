@@ -4,11 +4,14 @@ import com.bmaas.dto.ApiResponse;
 import com.bmaas.dto.bug.BugRequest;
 import com.bmaas.dto.bug.BugResponse;
 import com.bmaas.dto.bug.BugStatusRequest;
+import com.bmaas.dto.bug.DuplicateCheckRequest;
+import com.bmaas.dto.bug.DuplicateCheckResponse;
 import com.bmaas.entity.Bug.BugSeverity;
 import com.bmaas.entity.Bug.BugStatus;
 import com.bmaas.entity.User;
 import com.bmaas.repository.UserRepository;
 import com.bmaas.service.BugService;
+import com.bmaas.service.duplicate.DuplicateDetectionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,14 +29,17 @@ public class BugController {
     private final UserRepository userRepository;
     private final com.bmaas.service.SlaService slaService;
     private final com.bmaas.service.DeveloperMetricsService developerMetricsService;
+    private final DuplicateDetectionService duplicateDetectionService;
 
     public BugController(BugService bugService, UserRepository userRepository,
                          com.bmaas.service.SlaService slaService,
-                         com.bmaas.service.DeveloperMetricsService developerMetricsService) {
+                         com.bmaas.service.DeveloperMetricsService developerMetricsService,
+                         DuplicateDetectionService duplicateDetectionService) {
         this.bugService = bugService;
         this.userRepository = userRepository;
         this.slaService = slaService;
         this.developerMetricsService = developerMetricsService;
+        this.duplicateDetectionService = duplicateDetectionService;
     }
 
     @PostMapping("/projects/{projectId}/modules/{moduleId}/bugs")
@@ -48,6 +54,14 @@ public class BugController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Bug created successfully", bug));
+    }
+
+    @PostMapping("/bugs/check-duplicates")
+    public ResponseEntity<ApiResponse> checkForDuplicates(
+            @Valid @RequestBody DuplicateCheckRequest request) {
+        
+        DuplicateCheckResponse response = duplicateDetectionService.checkForDuplicates(request);
+        return ResponseEntity.ok(ApiResponse.success("Duplicate check completed", response));
     }
 
     @GetMapping("/projects/{projectId}/bugs")

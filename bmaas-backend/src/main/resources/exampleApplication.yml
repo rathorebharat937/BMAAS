@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: bmaas-backend
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/your_database_name}
+    username: ${DATABASE_USERNAME:your_db_username}
+    password: ${DATABASE_PASSWORD:your_db_password}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    open-in-view: false
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    time-zone: UTC
+
+server:
+  port: 8080
+  error:
+    include-message: always
+    include-binding-errors: always
+
+# JWT Configuration (replace with a strong 256-bit+ secret)
+jwt:
+  secret: ${JWT_SECRET:REPLACE_WITH_YOUR_JWT_SECRET_KEY}
+  expiration: 86400000 # 24 hours in milliseconds
+
+# CORS Configuration
+# Supports either `allowed-origins` (comma-separated) or `allowed-origin-patterns`
+cors:
+  allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:3000}
+  # allowed-origin-patterns:
+  #   - "http://localhost:*"
+  #   - "http://127.0.0.1:*"
+
+logging:
+  level:
+    com.bmaas: DEBUG
+    org.springframework.security: DEBUG
+
+# BMAAS Configuration
+bmaas:
+  # Bug Assignment Priority Queue Configuration
+  assignment:
+    weights:
+      workload: 0.60
+      experience: 0.40
+    workload-factors:
+      project: 0.20
+      module: 0.30
+      bug: 0.50
+    experience-cap-years: 5.0
+
+  # Duplicate Bug Detection Configuration (optional — defaults shown below)
+  duplicate-detection:
+    enabled: true
+    similarity-threshold: 0.45
+    max-results: 3

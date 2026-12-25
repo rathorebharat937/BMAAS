@@ -59,4 +59,19 @@ public interface BugRepository extends JpaRepository<Bug, Long> {
     long countByProjectIdAndSlaStatus(Long projectId, SlaStatus slaStatus);
 
     long countByAssignedDeveloperIdAndStatusIn(Long developerId, java.util.Collection<BugStatus> statuses);
+
+    /**
+     * Find bugs by status (used for duplicate detection to find eligible bugs)
+     */
+    List<Bug> findByStatusIn(List<BugStatus> statuses);
+    
+    /**
+     * Find bugs by status with eager fetching of relationships for duplicate detection
+     */
+    @Query("SELECT b FROM Bug b " +
+           "LEFT JOIN FETCH b.module m " +
+           "LEFT JOIN FETCH m.project p " +
+           "LEFT JOIN FETCH b.assignedDeveloper d " +
+           "WHERE b.status IN :statuses")
+    List<Bug> findByStatusInWithRelations(@Param("statuses") List<BugStatus> statuses);
 }

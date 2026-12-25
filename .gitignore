@@ -1,3 +1,6 @@
 *.local.md
 seed-credentials.local.md
 .DS_Store
+
+# Local Spring Boot configuration (use exampleApplication.yml as template)
+bmaas-backend/src/main/resources/application.yml

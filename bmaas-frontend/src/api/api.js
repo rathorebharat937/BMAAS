@@ -86,6 +86,7 @@ export const bugsAPI = {
   getSlaSummary: (projectId) => api.get(`/projects/${projectId}/bugs/sla-summary`),
   getById: (id) => api.get(`/bugs/${id}`),
   getAssignmentHistory: (id) => api.get(`/bugs/${id}/assignment-history`),
+  checkDuplicates: (data) => api.post('/bugs/check-duplicates', data),
   create: (projectId, moduleId, data) => api.post(`/projects/${projectId}/modules/${moduleId}/bugs`, data),
   update: (id, data) => api.put(`/bugs/${id}`, data),
   assign: (id, developerId) => api.patch(`/bugs/${id}/assign`, { developerId }),

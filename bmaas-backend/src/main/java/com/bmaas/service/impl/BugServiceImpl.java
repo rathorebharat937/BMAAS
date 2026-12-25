@@ -252,14 +252,14 @@ public class BugServiceImpl implements BugService {
                 throw new AccessDeniedException("You cannot change the status of a bug not assigned to you");
             }
 
-            // Developer allowed transitions
+            // Developer allowed transitions: IN_PROGRESS, ASSIGNED, RESOLVED
             if (newStatus == BugStatus.RESOLVED) {
                 if (resolutionNotes == null || resolutionNotes.trim().isEmpty()) {
                     throw new IllegalArgumentException("Resolution notes are required when resolving a bug");
                 }
                 bug.setResolutionNotes(resolutionNotes.trim());
-            } else if (newStatus != BugStatus.IN_PROGRESS && newStatus != BugStatus.ASSIGNED) {
-                throw new AccessDeniedException("Developers can only transition bugs to IN_PROGRESS or RESOLVED");
+            } else if (newStatus != BugStatus.IN_PROGRESS && newStatus != BugStatus.ASSIGNED && newStatus != BugStatus.RESOLVED) {
+                throw new AccessDeniedException("Developers can only transition bugs to IN_PROGRESS, ASSIGNED, or RESOLVED");
             }
         } else if (currentUserRole == UserRole.TESTER) {
             // Tester allowed transitions
